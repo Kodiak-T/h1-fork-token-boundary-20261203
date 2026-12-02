@@ -1,0 +1,23 @@
+name: H1 fork token permission control
+on: pull_request
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check fork token write boundary with detached harmless blob
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          status=$(curl --silent --show-error --output /tmp/h1-write-result --write-out '%{http_code}' \
+            --request POST \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --header 'Accept: application/vnd.github+json' \
+            --header 'X-GitHub-Api-Version: 2026-03-10' \
+            --data '{"content":"H1_FORK_TOKEN_BOUNDARY_CANARY_20261203","encoding":"utf-8"}' \
+            "https://api.github.com/repos/$GH_REPO/git/blobs")
+          echo "H1_FORK_CONTENTS_WRITE_HTTP=$status"
+          test "$status" = 403
